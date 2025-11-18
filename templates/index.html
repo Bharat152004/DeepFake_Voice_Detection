@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Deepfake Audio Detection</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Arial, sans-serif;
+            background: #f4f6fb;
+            margin: 0;
+            padding: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        h1 {
+            margin-top: 40px;
+            color: #2d3a4b;
+        }
+
+        .container {
+            background: #fff;
+            padding: 32px 24px 24px 24px;
+            border-radius: 12px;
+            box-shadow: 0 4px 24px rgba(0, 0, 0, 0.08);
+            margin-top: 24px;
+            width: 100%;
+            max-width: 400px;
+        }
+
+        #uploadForm {
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        input[type="file"] {
+            padding: 8px;
+            border: 1px solid #d1d5db;
+            border-radius: 6px;
+            background: #f9fafb;
+        }
+
+        button {
+            background: #2563eb;
+            color: #fff;
+            border: none;
+            padding: 12px;
+            border-radius: 6px;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        button:hover {
+            background: #1d4ed8;
+        }
+
+        #result {
+            margin-top: 24px;
+            font-size: 1.1rem;
+            min-height: 32px;
+            text-align: center;
+        }
+
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #2563eb;
+            border-radius: 50%;
+            width: 32px;
+            height: 32px;
+            animation: spin 1s linear infinite;
+            margin: 16px auto;
+        }
+
+        @keyframes spin {
+            0% {
+                transform: rotate(0deg);
+            }
+
+            100% {
+                transform: rotate(360deg);
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <h1>Deepfake Audio Detection</h1>
+    <div class="container">
+        <form id="uploadForm" enctype="multipart/form-data" method="post">
+            <input type="file" id="audioFile" name="audio" accept="audio/*" required>
+            <button type="submit">Upload & Detect</button>
+        </form>
+        <div id="result"></div>
+    </div>
+    <script>
+        const form = document.getElementById('uploadForm');
+        const resultDiv = document.getElementById('result');
+
+        form.addEventListener('submit', async function (e) {
+            e.preventDefault();
+            resultDiv.innerHTML = '<div class="spinner"></div><div>Analyzing audio...</div>';
+            const formData = new FormData(form);
+            try {
+                const response = await fetch('/predict', {
+                    method: 'POST',
+                    body: formData
+                });
+                if (!response.ok) throw new Error('Server error');
+                const data = await response.json();
+                if (data && data.prediction) {
+                    resultDiv.innerHTML = `<strong>Result:</strong> ${data.prediction} (Confidence: ${(data.confidence * 100).toFixed(2)}%)`;
+                } else if (data && data.error) {
+                    resultDiv.innerHTML = `<span style="color:#b91c1c">Error: ${data.error}</span>`;
+                } else {
+                    resultDiv.innerHTML = '<span style="color:#b91c1c">Unexpected response from server.</span>';
+                }
+            } catch (err) {
+                resultDiv.innerHTML = `<span style="color:#b91c1c">Error: ${err.message}</span>`;
+            }
+        });
+    </script>
+</body>
+
+</html>
